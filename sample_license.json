@@ -1,0 +1,46 @@
+{
+  "users": [
+    {
+      "name": "Alice Johnson",
+      "license_key": "USER1-AB12-CD34-EF56",
+      "valid": true,
+      "expires": "2025-12-31"
+    },
+    {
+      "name": "Bob Smith",
+      "license_key": "USER2-XY78-ZT90-UV12",
+      "valid": true,
+      "expires": "2025-12-31"
+    },
+    {
+      "name": "Charlie Brown",
+      "license_key": "USER3-XX11-YY22-ZZ33",
+      "valid": true,
+      "expires": "2025-12-31"
+    },
+    {
+      "name": "Diana Prince",
+      "license_key": "USER4-AA99-BB88-CC77",
+      "valid": true,
+      "expires": "2025-12-31"
+    },
+    {
+      "name": "Eve Wilson",
+      "license_key": "USER5-DD66-EE55-FF44",
+      "valid": true,
+      "expires": "2025-12-31"
+    },
+    {
+      "name": "Frank Miller",
+      "license_key": "USER6-GG33-HH22-II11",
+      "valid": false,
+      "expires": "2024-01-01"
+    },
+    {
+      "name": "Grace Lee",
+      "license_key": "USER7-JJ00-KK99-LL88",
+      "valid": true,
+      "expires": "2024-01-01"
+    }
+  ]
+}

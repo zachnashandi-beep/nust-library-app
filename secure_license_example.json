@@ -1,0 +1,22 @@
+{
+  "users": [
+    {
+      "name": "Alice Johnson",
+      "license_hash": "a1b2c3d4e5f6789012345678901234ab",
+      "valid": true,
+      "expires": "2025-12-31"
+    },
+    {
+      "name": "Bob Smith", 
+      "license_hash": "b2c3d4e5f6789012345678901234abcd",
+      "valid": true,
+      "expires": "2025-12-31"
+    },
+    {
+      "name": "Charlie Brown",
+      "license_hash": "c3d4e5f6789012345678901234abcdef",
+      "valid": true,
+      "expires": "2025-12-31"
+    }
+  ]
+}

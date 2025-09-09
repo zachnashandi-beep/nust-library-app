@@ -1,0 +1,270 @@
+"""
+Admin Dashboard for License Verification Monitoring
+Allows you to monitor remote users and their login attempts
+"""
+
+from flask import Flask, render_template_string, jsonify, request
+import sqlite3
+import json
+from datetime import datetime, timedelta
+import os
+
+app = Flask(__name__)
+
+# Database setup
+def init_database():
+    """Initialize the SQLite database for storing login attempts"""
+    conn = sqlite3.connect('license_monitoring.db')
+    cursor = conn.cursor()
+    
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS login_attempts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp TEXT NOT NULL,
+            ip_address TEXT NOT NULL,
+            license_key_hash TEXT NOT NULL,
+            user_name TEXT,
+            result TEXT NOT NULL,
+            reason TEXT,
+            country TEXT,
+            city TEXT
+        )
+    ''')
+    
+    conn.commit()
+    conn.close()
+
+def log_remote_login(ip_address, license_key, user_name, result, reason=None):
+    """Log a remote login attempt to the database"""
+    conn = sqlite3.connect('license_monitoring.db')
+    cursor = conn.cursor()
+    
+    # Hash the license key for privacy
+    import hashlib
+    license_hash = hashlib.sha256(license_key.encode()).hexdigest()[:16]
+    
+    cursor.execute('''
+        INSERT INTO login_attempts 
+        (timestamp, ip_address, license_key_hash, user_name, result, reason)
+        VALUES (?, ?, ?, ?, ?, ?)
+    ''', (datetime.now().isoformat(), ip_address, license_hash, user_name, result, reason))
+    
+    conn.commit()
+    conn.close()
+
+def get_recent_logins(hours=24):
+    """Get recent login attempts from the database"""
+    conn = sqlite3.connect('license_monitoring.db')
+    cursor = conn.cursor()
+    
+    cutoff_time = (datetime.now() - timedelta(hours=hours)).isoformat()
+    
+    cursor.execute('''
+        SELECT timestamp, ip_address, user_name, result, reason
+        FROM login_attempts 
+        WHERE timestamp > ?
+        ORDER BY timestamp DESC
+    ''', (cutoff_time,))
+    
+    results = cursor.fetchall()
+    conn.close()
+    
+    return results
+
+def get_user_stats():
+    """Get statistics about user logins"""
+    conn = sqlite3.connect('license_monitoring.db')
+    cursor = conn.cursor()
+    
+    # Total successful logins
+    cursor.execute('SELECT COUNT(*) FROM login_attempts WHERE result = "valid"')
+    total_successful = cursor.fetchone()[0]
+    
+    # Unique users
+    cursor.execute('SELECT COUNT(DISTINCT user_name) FROM login_attempts WHERE result = "valid"')
+    unique_users = cursor.fetchone()[0]
+    
+    # Recent activity (last 24 hours)
+    cutoff_time = (datetime.now() - timedelta(hours=24)).isoformat()
+    cursor.execute('SELECT COUNT(*) FROM login_attempts WHERE timestamp > ?', (cutoff_time,))
+    recent_activity = cursor.fetchone()[0]
+    
+    # Top users
+    cursor.execute('''
+        SELECT user_name, COUNT(*) as login_count
+        FROM login_attempts 
+        WHERE result = "valid"
+        GROUP BY user_name
+        ORDER BY login_count DESC
+        LIMIT 10
+    ''')
+    top_users = cursor.fetchall()
+    
+    conn.close()
+    
+    return {
+        'total_successful': total_successful,
+        'unique_users': unique_users,
+        'recent_activity': recent_activity,
+        'top_users': top_users
+    }
+
+# HTML template for the dashboard
+DASHBOARD_HTML = '''
+<!DOCTYPE html>
+<html>
+<head>
+    <title>License Verification Monitor</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { background: #2196F3; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .stat-number { font-size: 2em; font-weight: bold; color: #2196F3; }
+        .stat-label { color: #666; margin-top: 5px; }
+        .table-container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f9fa; font-weight: bold; }
+        .success { color: #4CAF50; }
+        .error { color: #f44336; }
+        .warning { color: #ff9800; }
+        .refresh-btn { background: #2196F3; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin-bottom: 20px; }
+        .refresh-btn:hover { background: #1976D2; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 License Verification Monitor</h1>
+            <p>Real-time monitoring of remote user logins</p>
+        </div>
+        
+        <button class="refresh-btn" onclick="location.reload()">🔄 Refresh Data</button>
+        
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.total_successful }}</div>
+                <div class="stat-label">Total Successful Logins</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.unique_users }}</div>
+                <div class="stat-label">Unique Users</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">{{ stats.recent_activity }}</div>
+                <div class="stat-label">Last 24 Hours</div>
+            </div>
+        </div>
+        
+        <div class="table-container">
+            <h2>📊 Recent Login Attempts (Last 24 Hours)</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>IP Address</th>
+                        <th>User</th>
+                        <th>Result</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for login in recent_logins %}
+                    <tr>
+                        <td>{{ login[0] }}</td>
+                        <td>{{ login[1] }}</td>
+                        <td>{{ login[2] or 'Unknown' }}</td>
+                        <td>
+                            {% if login[3] == 'valid' %}
+                                <span class="success">✅ Valid</span>
+                            {% elif login[3] == 'invalid' %}
+                                <span class="error">❌ Invalid</span>
+                            {% elif login[3] == 'expired' %}
+                                <span class="warning">⏰ Expired</span>
+                            {% elif login[3] == 'revoked' %}
+                                <span class="error">🚫 Revoked</span>
+                            {% else %}
+                                <span class="error">{{ login[3] }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ login[4] or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="table-container">
+            <h2>👥 Top Users</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>User Name</th>
+                        <th>Login Count</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in stats.top_users %}
+                    <tr>
+                        <td>{{ user[0] }}</td>
+                        <td>{{ user[1] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>
+'''
+
+@app.route('/')
+def dashboard():
+    """Main dashboard page"""
+    stats = get_user_stats()
+    recent_logins = get_recent_logins(24)
+    return render_template_string(DASHBOARD_HTML, stats=stats, recent_logins=recent_logins)
+
+@app.route('/api/logins')
+def api_logins():
+    """API endpoint to get login data as JSON"""
+    stats = get_user_stats()
+    recent_logins = get_recent_logins(24)
+    
+    return jsonify({
+        'stats': stats,
+        'recent_logins': [
+            {
+                'timestamp': login[0],
+                'ip_address': login[1],
+                'user_name': login[2],
+                'result': login[3],
+                'reason': login[4]
+            }
+            for login in recent_logins
+        ]
+    })
+
+@app.route('/api/log_remote_login', methods=['POST'])
+def api_log_remote_login():
+    """API endpoint for remote servers to log login attempts"""
+    data = request.get_json()
+    
+    log_remote_login(
+        ip_address=data.get('ip_address'),
+        license_key=data.get('license_key'),
+        user_name=data.get('user_name'),
+        result=data.get('result'),
+        reason=data.get('reason')
+    )
+    
+    return jsonify({'status': 'success'})
+
+if __name__ == '__main__':
+    init_database()
+    print("Starting License Monitoring Dashboard...")
+    print("Dashboard available at: http://localhost:5001")
+    print("API endpoint: http://localhost:5001/api/log_remote_login")
+    app.run(host='0.0.0.0', port=5001, debug=True)
