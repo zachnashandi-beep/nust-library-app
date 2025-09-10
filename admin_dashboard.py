@@ -11,9 +11,6 @@ import os
 
 app = Flask(__name__)
 
-# Initialize database when the app starts
-init_database()
-
 # Database setup
 def init_database():
     """Initialize the SQLite database for storing login attempts"""
@@ -52,6 +49,9 @@ def init_database():
     conn.commit()
     conn.close()
     print("Database initialization complete")
+
+# Initialize database when the app starts
+init_database()
 
 def log_remote_login(ip_address, license_key, user_name, result, reason=None, user_agent=None, country=None, city=None):
     """Log a remote login attempt to the database"""
