@@ -35,12 +35,27 @@ MONITORING_SERVER = get_monitoring_server()
 def log_to_monitoring_system(ip_address, license_key, user_name, result, reason=None):
     """Send login attempt to monitoring system"""
     try:
+        # Get user agent for device information
+        user_agent = request.headers.get('User-Agent', 'Unknown')
+        
+        # Try to get location from IP (optional - requires external service)
+        country = None
+        city = None
+        try:
+            # You can add IP geolocation service here if needed
+            # For now, we'll leave it as None
+            pass
+        except:
+            pass
+        
         data = {
             'ip_address': ip_address,
             'license_key': license_key,
             'user_name': user_name,
             'result': result,
-            'reason': reason
+            'reason': reason,
+            'country': country,
+            'city': city
         }
         
         response = requests.post(

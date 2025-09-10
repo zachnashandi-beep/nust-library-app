@@ -27,14 +27,15 @@ def init_database():
             result TEXT NOT NULL,
             reason TEXT,
             country TEXT,
-            city TEXT
+            city TEXT,
+            user_agent TEXT
         )
     ''')
     
     conn.commit()
     conn.close()
 
-def log_remote_login(ip_address, license_key, user_name, result, reason=None):
+def log_remote_login(ip_address, license_key, user_name, result, reason=None, user_agent=None, country=None, city=None):
     """Log a remote login attempt to the database"""
     conn = sqlite3.connect('license_monitoring.db')
     cursor = conn.cursor()
@@ -45,9 +46,9 @@ def log_remote_login(ip_address, license_key, user_name, result, reason=None):
     
     cursor.execute('''
         INSERT INTO login_attempts 
-        (timestamp, ip_address, license_key_hash, user_name, result, reason)
-        VALUES (?, ?, ?, ?, ?, ?)
-    ''', (datetime.now().isoformat(), ip_address, license_hash, user_name, result, reason))
+        (timestamp, ip_address, license_key_hash, user_name, result, reason, country, city, user_agent)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ''', (datetime.now().isoformat(), ip_address, license_hash, user_name, result, reason, country, city, user_agent))
     
     conn.commit()
     conn.close()
@@ -60,7 +61,7 @@ def get_recent_logins(hours=24):
     cutoff_time = (datetime.now() - timedelta(hours=hours)).isoformat()
     
     cursor.execute('''
-        SELECT timestamp, ip_address, user_name, result, reason
+        SELECT timestamp, ip_address, user_name, result, reason, country, city, user_agent
         FROM login_attempts 
         WHERE timestamp > ?
         ORDER BY timestamp DESC
@@ -168,6 +169,8 @@ DASHBOARD_HTML = '''
                         <th>User</th>
                         <th>Result</th>
                         <th>Reason</th>
+                        <th>Location</th>
+                        <th>Device</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -190,6 +193,16 @@ DASHBOARD_HTML = '''
                             {% endif %}
                         </td>
                         <td>{{ login[4] or '-' }}</td>
+                        <td>
+                            {% if login[5] and login[6] %}
+                                {{ login[6] }}, {{ login[5] }}
+                            {% elif login[5] %}
+                                {{ login[5] }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>{{ login[7] or 'Unknown' }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -241,7 +254,10 @@ def api_logins():
                 'ip_address': login[1],
                 'user_name': login[2],
                 'result': login[3],
-                'reason': login[4]
+                'reason': login[4],
+                'country': login[5],
+                'city': login[6],
+                'user_agent': login[7]
             }
             for login in recent_logins
         ]
@@ -252,12 +268,18 @@ def api_log_remote_login():
     """API endpoint for remote servers to log login attempts"""
     data = request.get_json()
     
+    # Get user agent from request headers
+    user_agent = request.headers.get('User-Agent', 'Unknown')
+    
     log_remote_login(
         ip_address=data.get('ip_address'),
         license_key=data.get('license_key'),
         user_name=data.get('user_name'),
         result=data.get('result'),
-        reason=data.get('reason')
+        reason=data.get('reason'),
+        user_agent=user_agent,
+        country=data.get('country'),
+        city=data.get('city')
     )
     
     return jsonify({'status': 'success'})
