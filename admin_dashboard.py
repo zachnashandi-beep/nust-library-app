@@ -8,6 +8,7 @@ import sqlite3
 import json
 from datetime import datetime, timedelta
 import os
+import requests
 
 app = Flask(__name__)
 
@@ -19,6 +20,25 @@ def get_client_ip():
         # The first one is the real client IP
         return request.headers.get("X-Forwarded-For").split(",")[0].strip()
     return request.remote_addr
+
+def get_ip_location(ip_address):
+    """Get location information for an IP address using ipapi.co (free service)"""
+    try:
+        # Skip private/local IPs
+        if ip_address.startswith(('10.', '192.168.', '172.')) or ip_address == '127.0.0.1':
+            return None, None
+        
+        # Use ipapi.co free service (1000 requests/day)
+        response = requests.get(f"http://ipapi.co/{ip_address}/json/", timeout=5)
+        if response.status_code == 200:
+            data = response.json()
+            country = data.get('country_name', 'Unknown')
+            city = data.get('city', 'Unknown')
+            return country, city
+    except Exception as e:
+        print(f"Error getting location for IP {ip_address}: {e}")
+    
+    return None, None
 
 # Database setup
 def init_database():
@@ -322,6 +342,9 @@ def api_log_remote_login():
     # Use real client IP instead of the one from data
     client_ip = get_client_ip()
     
+    # Get location information for the real client IP
+    country, city = get_ip_location(client_ip)
+    
     log_remote_login(
         ip_address=client_ip,
         license_key=data.get('license_key'),
@@ -329,8 +352,8 @@ def api_log_remote_login():
         result=data.get('result'),
         reason=data.get('reason'),
         user_agent=user_agent,
-        country=data.get('country'),
-        city=data.get('city')
+        country=country,
+        city=city
     )
     
     return jsonify({'status': 'success'})
@@ -362,6 +385,7 @@ def verify_license():
             try:
                 client_ip = get_client_ip()
                 user_agent = request.headers.get('User-Agent', 'Unknown')
+                country, city = get_ip_location(client_ip)
                 log_remote_login(
                     ip_address=client_ip,
                     license_key=license_key,
@@ -369,8 +393,8 @@ def verify_license():
                     result='invalid',
                     reason='License key not found',
                     user_agent=user_agent,
-                    country=None,
-                    city=None
+                    country=country,
+                    city=city
                 )
             except Exception as e:
                 print(f"Error logging failed login: {e}")
@@ -386,6 +410,7 @@ def verify_license():
             try:
                 client_ip = get_client_ip()
                 user_agent = request.headers.get('User-Agent', 'Unknown')
+                country, city = get_ip_location(client_ip)
                 log_remote_login(
                     ip_address=client_ip,
                     license_key=license_key,
@@ -393,8 +418,8 @@ def verify_license():
                     result='revoked',
                     reason='License has been revoked',
                     user_agent=user_agent,
-                    country=None,
-                    city=None
+                    country=country,
+                    city=city
                 )
             except Exception as e:
                 print(f"Error logging revoked license: {e}")
@@ -414,6 +439,7 @@ def verify_license():
                 try:
                     client_ip = get_client_ip()
                     user_agent = request.headers.get('User-Agent', 'Unknown')
+                    country, city = get_ip_location(client_ip)
                     log_remote_login(
                         ip_address=client_ip,
                         license_key=license_key,
@@ -421,8 +447,8 @@ def verify_license():
                         result='expired',
                         reason='License has expired',
                         user_agent=user_agent,
-                        country=None,
-                        city=None
+                        country=country,
+                        city=city
                     )
                 except Exception as e:
                     print(f"Error logging expired license: {e}")
@@ -447,6 +473,9 @@ def verify_license():
             # Get user agent
             user_agent = request.headers.get('User-Agent', 'Unknown')
             
+            # Get location information
+            country, city = get_ip_location(client_ip)
+            
             # Log the successful login
             log_remote_login(
                 ip_address=client_ip,
@@ -455,8 +484,8 @@ def verify_license():
                 result='valid',
                 reason=None,
                 user_agent=user_agent,
-                country=None,  # Could add IP geolocation here
-                city=None
+                country=country,
+                city=city
             )
         except Exception as e:
             print(f"Error logging successful login: {e}")
