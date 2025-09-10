@@ -11,6 +11,9 @@ import os
 
 app = Flask(__name__)
 
+# Initialize database when the app starts
+init_database()
+
 # Database setup
 def init_database():
     """Initialize the SQLite database for storing login attempts"""
