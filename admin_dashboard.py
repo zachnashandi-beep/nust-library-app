@@ -76,13 +76,29 @@ def get_recent_logins(hours=24):
     
     cutoff_time = (datetime.now() - timedelta(hours=hours)).isoformat()
     
-    cursor.execute('''
-        SELECT timestamp, ip_address, user_name, result, reason, country, city, user_agent
+    # Check which columns exist in the table
+    cursor.execute("PRAGMA table_info(login_attempts)")
+    columns = [row[1] for row in cursor.fetchall()]
+    
+    # Build query based on available columns
+    base_columns = ['timestamp', 'ip_address', 'user_name', 'result', 'reason']
+    optional_columns = ['country', 'city', 'user_agent']
+    
+    select_columns = base_columns.copy()
+    for col in optional_columns:
+        if col in columns:
+            select_columns.append(col)
+        else:
+            select_columns.append('NULL')  # Use NULL for missing columns
+    
+    query = f'''
+        SELECT {', '.join(select_columns)}
         FROM login_attempts 
         WHERE timestamp > ?
         ORDER BY timestamp DESC
-    ''', (cutoff_time,))
+    '''
     
+    cursor.execute(query, (cutoff_time,))
     results = cursor.fetchall()
     conn.close()
     
@@ -210,15 +226,15 @@ DASHBOARD_HTML = '''
                         </td>
                         <td>{{ login[4] or '-' }}</td>
                         <td>
-                            {% if login[5] and login[6] %}
+                            {% if login|length > 5 and login|length > 6 and login[5] and login[6] %}
                                 {{ login[6] }}, {{ login[5] }}
-                            {% elif login[5] %}
+                            {% elif login|length > 5 and login[5] %}
                                 {{ login[5] }}
                             {% else %}
                                 -
                             {% endif %}
                         </td>
-                        <td>{{ login[7] or 'Unknown' }}</td>
+                        <td>{{ login[7] if login|length > 7 else 'Unknown' }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -271,9 +287,9 @@ def api_logins():
                 'user_name': login[2],
                 'result': login[3],
                 'reason': login[4],
-                'country': login[5],
-                'city': login[6],
-                'user_agent': login[7]
+                'country': login[5] if len(login) > 5 else None,
+                'city': login[6] if len(login) > 6 else None,
+                'user_agent': login[7] if len(login) > 7 else None
             }
             for login in recent_logins
         ]
