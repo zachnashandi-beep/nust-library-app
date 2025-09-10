@@ -265,6 +265,7 @@ def api_log_remote_login():
 if __name__ == '__main__':
     init_database()
     print("Starting License Monitoring Dashboard...")
-    print("Dashboard available at: http://localhost:5001")
-    print("API endpoint: http://localhost:5001/api/log_remote_login")
-    app.run(host='0.0.0.0', port=5001, debug=True)
+    port = int(os.environ.get('PORT', 5001))
+    print(f"Dashboard available at: http://localhost:{port}")
+    print(f"API endpoint: http://localhost:{port}/api/log_remote_login")
+    app.run(host='0.0.0.0', port=port, debug=False)

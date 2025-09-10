@@ -1,1 +1,1 @@
-web: python admin_dashboard.py
+web: gunicorn admin_dashboard:app

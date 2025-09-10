@@ -3,7 +3,11 @@ Configuration file for Dynamic DNS setup
 This allows your group mates to access your app using a permanent domain name
 """
 
-# Dynamic DNS Configuration
+# Heroku Configuration
+HEROKU_MONITORING_SERVER = "https://license-monitoring-dashboard-3071fa4f122b.herokuapp.com"
+HEROKU_LICENSE_SERVER = "https://license-monitoring-dashboard-3071fa4f122b.herokuapp.com"
+
+# Dynamic DNS Configuration (fallback)
 DYNAMIC_DNS_DOMAIN = "license.ddns.net"  # Your actual No-IP domain
 DYNAMIC_DNS_MONITORING_SERVER = f"http://{DYNAMIC_DNS_DOMAIN}:5001"
 DYNAMIC_DNS_LICENSE_SERVER = f"http://{DYNAMIC_DNS_DOMAIN}:5000"
@@ -13,12 +17,14 @@ FALLBACK_PUBLIC_IP = "197.233.121.9"  # Your current public IP
 FALLBACK_MONITORING_SERVER = f"http://{FALLBACK_PUBLIC_IP}:5001"
 FALLBACK_LICENSE_SERVER = f"http://{FALLBACK_PUBLIC_IP}:5000"
 
-# Current mode: 'local', 'local_network', 'remote', or 'dynamic_dns'
-MODE = "dynamic_dns"
+# Current mode: 'local', 'local_network', 'remote', 'dynamic_dns', or 'heroku'
+MODE = "heroku"
 
 def get_monitoring_server():
     """Get the monitoring server URL based on current mode"""
-    if MODE == "dynamic_dns":
+    if MODE == "heroku":
+        return HEROKU_MONITORING_SERVER
+    elif MODE == "dynamic_dns":
         return DYNAMIC_DNS_MONITORING_SERVER
     elif MODE == "remote":
         return FALLBACK_MONITORING_SERVER
@@ -31,7 +37,9 @@ def get_monitoring_server():
 
 def get_license_server():
     """Get the license server URL based on current mode"""
-    if MODE == "dynamic_dns":
+    if MODE == "heroku":
+        return HEROKU_LICENSE_SERVER
+    elif MODE == "dynamic_dns":
         return DYNAMIC_DNS_LICENSE_SERVER
     elif MODE == "remote":
         return FALLBACK_LICENSE_SERVER
