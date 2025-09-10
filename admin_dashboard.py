@@ -37,6 +37,12 @@ def init_database():
     ''')
     
     print("Database initialized with all columns")
+    
+    # Verify the table structure
+    cursor.execute("PRAGMA table_info(login_attempts)")
+    columns = cursor.fetchall()
+    print(f"Table columns: {[col[1] for col in columns]}")
+    
     conn.commit()
     conn.close()
 
@@ -44,6 +50,11 @@ def log_remote_login(ip_address, license_key, user_name, result, reason=None, us
     """Log a remote login attempt to the database"""
     conn = sqlite3.connect('license_monitoring.db')
     cursor = conn.cursor()
+    
+    # Check table structure before inserting
+    cursor.execute("PRAGMA table_info(login_attempts)")
+    columns = cursor.fetchall()
+    print(f"Available columns: {[col[1] for col in columns]}")
     
     # Hash the license key for privacy
     import hashlib
