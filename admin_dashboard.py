@@ -32,6 +32,22 @@ def init_database():
         )
     ''')
     
+    # Add new columns if they don't exist (for existing databases)
+    try:
+        cursor.execute('ALTER TABLE login_attempts ADD COLUMN user_agent TEXT')
+    except sqlite3.OperationalError:
+        pass  # Column already exists
+    
+    try:
+        cursor.execute('ALTER TABLE login_attempts ADD COLUMN country TEXT')
+    except sqlite3.OperationalError:
+        pass  # Column already exists
+        
+    try:
+        cursor.execute('ALTER TABLE login_attempts ADD COLUMN city TEXT')
+    except sqlite3.OperationalError:
+        pass  # Column already exists
+    
     conn.commit()
     conn.close()
 
