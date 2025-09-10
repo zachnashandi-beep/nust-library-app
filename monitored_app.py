@@ -15,21 +15,12 @@ logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 
-# License database - Friends and Test Users
+# License database - SECURE VERSION FOR GITHUB
+# NOTE: Real license keys are stored securely and not included in public repository
 licenses = [
-    # Your Friends
-    {"name": "Alan", "license_key": "ALAN-AB12-CD34-EF56", "valid": True, "expires": "2025-09-30"},
-    {"name": "Thomas", "license_key": "THOM-XY78-ZT90-UV12", "valid": True, "expires": "2025-09-30"},
-    {"name": "Heita", "license_key": "HEIT-XX11-YY22-ZZ33", "valid": True, "expires": "2025-09-30"},
-    {"name": "Jerome", "license_key": "JERO-AA99-BB88-CC77", "valid": True, "expires": "2025-09-30"},
-    {"name": "Tjatjitua Tjiyahura", "license_key": "TJAT-DD66-EE55-FF44", "valid": True, "expires": "2025-09-30"},
-    
-    # Test Users
-    {"name": "Test User 1", "license_key": "TEST-GG33-HH22-II11", "valid": True, "expires": "2025-09-30"},
-    {"name": "Test User 2", "license_key": "TEST-JJ00-KK99-LL88", "valid": True, "expires": "2025-09-30"},
-    
-    # Old test licenses (expired for testing)
-    {"name": "Expired Test", "license_key": "EXPI-1234-TEST-567", "valid": False, "expires": "2024-01-01"},
+    # Placeholder licenses for demonstration
+    {"name": "Demo User", "license_key": "DEMO-0000-0000-0000", "valid": False, "expires": "2024-01-01"},
+    {"name": "Test User", "license_key": "TEST-0000-0000-0000", "valid": False, "expires": "2024-01-01"},
 ]
 
 # Import configuration

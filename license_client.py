@@ -1,6 +1,7 @@
 """
 Secure License Verification Client for PyQt5 Applications
 Communicates with Flask backend API for license verification
+Supports offline mode with local license caching
 """
 
 import requests
@@ -9,6 +10,7 @@ from datetime import datetime
 from PyQt5.QtWidgets import QApplication, QMessageBox, QDialog, QVBoxLayout, QLabel, QLineEdit, QPushButton, QHBoxLayout, QFrame
 from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtGui import QFont, QPalette, QColor
+from license_cache import LicenseCache
 
 class LicenseClient:
     """
@@ -255,16 +257,17 @@ def show_welcome_screen(user_name, expiry_date):
             self.init_ui()
             
         def init_ui(self):
-            self.setWindowTitle("Welcome!")
-            self.setFixedSize(500, 400)
+            self.setWindowTitle("Welcome")
+            self.setFixedSize(580, 450)  # Made wider and taller
             self.setWindowFlags(Qt.WindowStaysOnTopHint | Qt.FramelessWindowHint)
             
-            # Set background color
+            # Professional color scheme
             self.setStyleSheet("""
                 QDialog {
                     background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                        stop:0 #4A90E2, stop:1 #357ABD);
-                    border-radius: 15px;
+                        stop:0 #2C3E50, stop:1 #34495E);
+                    border-radius: 12px;
+                    border: 2px solid #3498DB;
                 }
                 QLabel {
                     color: white;
@@ -273,62 +276,64 @@ def show_welcome_screen(user_name, expiry_date):
             """)
             
             layout = QVBoxLayout()
-            layout.setSpacing(20)
-            layout.setContentsMargins(40, 40, 40, 40)
+            layout.setSpacing(25)
+            layout.setContentsMargins(50, 50, 50, 50)
             
-            # Welcome message
-            welcome_label = QLabel("🎉 Welcome!")
+            # Welcome message (professional, no emoji)
+            welcome_label = QLabel("Welcome")
             welcome_label.setAlignment(Qt.AlignCenter)
             welcome_font = QFont()
-            welcome_font.setPointSize(24)
+            welcome_font.setPointSize(28)
             welcome_font.setBold(True)
             welcome_label.setFont(welcome_font)
-            welcome_label.setStyleSheet("color: white; font-weight: bold;")
+            welcome_label.setStyleSheet("color: #3498DB; font-weight: bold;")
             
             # User name
-            name_label = QLabel(f"Hello, {self.user_name}!")
+            name_label = QLabel(f"Hello, {self.user_name}")
             name_label.setAlignment(Qt.AlignCenter)
             name_font = QFont()
-            name_font.setPointSize(18)
+            name_font.setPointSize(20)
             name_font.setBold(True)
             name_label.setFont(name_font)
-            name_label.setStyleSheet("color: #FFD700; font-weight: bold;")
+            name_label.setStyleSheet("color: #ECF0F1; font-weight: bold;")
             
             # License info
-            info_label = QLabel(f"Your license is valid until {self.expiry_date}")
+            info_label = QLabel(f"License valid until {self.expiry_date}")
             info_label.setAlignment(Qt.AlignCenter)
             info_font = QFont()
-            info_font.setPointSize(12)
+            info_font.setPointSize(13)
             info_label.setFont(info_font)
-            info_label.setStyleSheet("color: #E8F4FD;")
+            info_label.setStyleSheet("color: #BDC3C7;")
             
             # App info
             app_label = QLabel("NUST Library Reservation System")
             app_label.setAlignment(Qt.AlignCenter)
             app_font = QFont()
-            app_font.setPointSize(14)
-            app_font.setItalic(True)
+            app_font.setPointSize(14)  # Made smaller
+            app_font.setBold(True)
             app_label.setFont(app_font)
-            app_label.setStyleSheet("color: #B8D4F0;")
+            app_label.setStyleSheet("color: #95A5A6; font-weight: bold;")
             
-            # Continue button
+            # Continue button (professional styling)
             continue_btn = QPushButton("Continue to Application")
-            continue_btn.setFixedHeight(50)
+            continue_btn.setFixedHeight(55)
             continue_btn.setStyleSheet("""
                 QPushButton {
-                    background-color: #FFD700;
-                    color: #2C3E50;
-                    border: none;
-                    border-radius: 25px;
-                    font-size: 14px;
+                    background-color: #3498DB;
+                    color: white;
+                    border: 2px solid #2980B9;
+                    border-radius: 8px;
+                    font-size: 16px;
                     font-weight: bold;
-                    padding: 10px;
+                    padding: 12px;
                 }
                 QPushButton:hover {
-                    background-color: #FFC107;
+                    background-color: #2980B9;
+                    border-color: #21618C;
                 }
                 QPushButton:pressed {
-                    background-color: #FF8F00;
+                    background-color: #21618C;
+                    border-color: #1B4F72;
                 }
             """)
             continue_btn.clicked.connect(self.accept)
@@ -347,10 +352,7 @@ def show_welcome_screen(user_name, expiry_date):
             # Center the dialog
             self.center_on_screen()
             
-            # Auto-close after 5 seconds
-            self.timer = QTimer()
-            self.timer.timeout.connect(self.accept)
-            self.timer.start(5000)  # 5 seconds
+            # No auto-close - user must click continue
             
         def center_on_screen(self):
             """Center the dialog on the screen"""
@@ -366,6 +368,7 @@ def show_welcome_screen(user_name, expiry_date):
 def verify_license_before_startup(app, main_window_class, server_url="http://localhost:5000", *args, **kwargs):
     """
     Verify license before starting the main application using Flask API
+    Supports offline mode with local license caching
     
     Args:
         app: QApplication instance
@@ -373,19 +376,9 @@ def verify_license_before_startup(app, main_window_class, server_url="http://loc
         server_url: URL of the Flask license server
         *args, **kwargs: Arguments to pass to main window class
     """
-    # Create license client
+    # Create license client and cache
     license_client = LicenseClient(server_url)
-    
-    # Check if server is running
-    if not license_client.check_server_health():
-        QMessageBox.critical(None, "License Server Unavailable", 
-                           "Cannot connect to the license verification server.\n\n"
-                           "Please ensure:\n"
-                           "1. You have an internet connection\n"
-                           "2. The license server is running\n"
-                           "3. Your firewall allows the connection")
-        app.quit()
-        return False
+    license_cache = LicenseCache()
     
     # Keep trying license verification until user cancels or succeeds
     while True:
@@ -398,12 +391,37 @@ def verify_license_before_startup(app, main_window_class, server_url="http://loc
         
         print(f"Verifying license key: {license_key}")
         
+        # First, check if license is cached and valid
+        if license_cache.is_license_cached(license_key):
+            print("Using cached license verification")
+            cached_data = license_cache.get_cached_license(license_key)
+            
+            # Show offline mode dialog
+            license_cache.show_offline_mode_dialog(cached_data['user_name'], cached_data['expires'])
+            
+            # Launch main window
+            main_window = main_window_class(*args, **kwargs)
+            main_window.show()
+            return True
+        
+        # License not cached, try online verification
+        print("License not cached, attempting online verification...")
+        
+        # Check if server is available
+        if not license_client.check_server_health():
+            QMessageBox.warning(None, "Offline Mode", 
+                               "Cannot connect to license server.\n\n"
+                               "You can only use previously verified licenses in offline mode.\n"
+                               "Please check your internet connection and try again.")
+            continue
+        
         # Verify license with server
         result = license_client.verify_license(license_key)
         
         if not result["success"]:
             QMessageBox.critical(None, "License Verification Error", 
-                               f"Failed to verify license:\n\n{result['error']}")
+                               f"Failed to verify license:\n\n{result['error']}\n\n"
+                               "Please check your internet connection and try again.")
             continue
         
         if not result["valid"]:
@@ -423,7 +441,11 @@ def verify_license_before_startup(app, main_window_class, server_url="http://loc
                                   f"License verification failed: {reason}")
             continue
         
-        # License is valid - show personalized welcome screen
+        # License is valid - cache it for offline use
+        print("License verified online, caching for offline use...")
+        license_cache.cache_license(license_key, result['user'], result['expires'])
+        
+        # Show personalized welcome screen
         show_welcome_screen(result['user'], result['expires'])
         
         # Launch main window

@@ -6,14 +6,68 @@ PyQt5 Implementation with Linked List and License Verification
 import sys
 import json
 import os
+import requests
 from PyQt5.QtWidgets import QApplication, QMainWindow, QMessageBox, QLabel
 from PyQt5 import uic
 from PyQt5.QtCore import Qt, QTimer, QThread, pyqtSignal
 from PyQt5.QtGui import QMovie
 from datetime import datetime
 
+# Application version information
+APP_VERSION = "1.1.0"
+GITHUB_REPO = "zachnashandi-beep/nust-library-app"  # Your actual GitHub repo
+GITHUB_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
+
 # Import secure license verification client
 from license_client import verify_license_before_startup
+
+class UpdateChecker(QThread):
+    """Background thread to check for application updates"""
+    update_available = pyqtSignal(str, str, str)  # version, download_url, release_notes
+    check_complete = pyqtSignal()
+    
+    def __init__(self):
+        super().__init__()
+        self.github_url = GITHUB_API_URL
+    
+    def run(self):
+        """Check for updates in background"""
+        try:
+            response = requests.get(self.github_url, timeout=10)
+            if response.status_code == 200:
+                data = response.json()
+                latest_version = data.get('tag_name', '').lstrip('v')
+                download_url = None
+                release_notes = data.get('body', '')
+                
+                # Find the Windows executable download URL
+                for asset in data.get('assets', []):
+                    if asset['name'].endswith('.exe'):
+                        download_url = asset['browser_download_url']
+                        break
+                
+                if download_url and self.is_newer_version(latest_version, APP_VERSION):
+                    self.update_available.emit(latest_version, download_url, release_notes)
+            
+        except Exception as e:
+            print(f"Update check failed: {e}")
+        finally:
+            self.check_complete.emit()
+    
+    def is_newer_version(self, latest, current):
+        """Compare version strings (e.g., '1.1.0' vs '1.0.0')"""
+        try:
+            latest_parts = [int(x) for x in latest.split('.')]
+            current_parts = [int(x) for x in current.split('.')]
+            
+            # Pad with zeros if needed
+            max_len = max(len(latest_parts), len(current_parts))
+            latest_parts.extend([0] * (max_len - len(latest_parts)))
+            current_parts.extend([0] * (max_len - len(current_parts)))
+            
+            return latest_parts > current_parts
+        except:
+            return False
 
 class Node:
     """Node class for linked list implementation"""
@@ -179,9 +233,19 @@ class Queue:
 class LoadingAnimation:
     """Class to handle loading animations for buttons"""
     
+    def get_resource_path(self, relative_path):
+        """Get absolute path to resource, works for dev and for PyInstaller"""
+        try:
+            # PyInstaller creates a temp folder and stores path in _MEIPASS
+            base_path = sys._MEIPASS
+        except Exception:
+            base_path = os.path.abspath(".")
+        
+        return os.path.join(base_path, relative_path)
+    
     def __init__(self, parent_widget):
         self.parent = parent_widget
-        self.loading_gif = "gif/loading_1.gif"  # Use loading_1.gif
+        self.loading_gif = self.get_resource_path("gif/loading_1.gif")  # Use loading_1.gif
         self.loading_label = None
         self.original_text = {}
         self.timer = QTimer()
@@ -247,14 +311,49 @@ class LoadingAnimation:
 class MainWindow(QMainWindow):
     """Main window class for the application"""
     
+    def get_resource_path(self, relative_path):
+        """Get absolute path to resource, works for dev and for PyInstaller"""
+        try:
+            # PyInstaller creates a temp folder and stores path in _MEIPASS
+            base_path = sys._MEIPASS
+        except Exception:
+            base_path = os.path.abspath(".")
+        
+        return os.path.join(base_path, relative_path)
+    
     def __init__(self):
         super().__init__()
         
-        # Load the UI file
-        try:
-            uic.loadUi('Library.ui', self)
-        except FileNotFoundError:
-            # If UI file doesn't exist, create a basic layout programmatically
+        # Load the UI file - handle both development and PyInstaller environments
+        ui_file_path = None
+        
+        # Try different possible paths for the UI file
+        possible_paths = [
+            'Library.ui',  # Development path
+            os.path.join(os.path.dirname(__file__), 'Library.ui'),  # Same directory
+        ]
+        
+        # Add PyInstaller paths only if running as executable
+        if hasattr(sys, '_MEIPASS'):
+            possible_paths.extend([
+                os.path.join(sys._MEIPASS, 'Library.ui'),  # PyInstaller temp directory
+                os.path.join(os.path.dirname(sys.executable), 'Library.ui'),  # Executable directory
+            ])
+        
+        for path in possible_paths:
+            if os.path.exists(path):
+                ui_file_path = path
+                break
+        
+        if ui_file_path:
+            try:
+                uic.loadUi(ui_file_path, self)
+                print(f"UI loaded from: {ui_file_path}")
+            except Exception as e:
+                print(f"Error loading UI from {ui_file_path}: {e}")
+                self.setup_ui_programmatically()
+        else:
+            print("UI file not found, creating programmatic layout")
             self.setup_ui_programmatically()
         
         # Initialize the queue
@@ -283,31 +382,42 @@ class MainWindow(QMainWindow):
         # Set up input validation
         self.setup_input_validation()
         
-        # Set larger default window size
-        self.resize(1200, 800)  # Width: 1200px, Height: 800px
+        # Set default window size
+        self.resize(1200, 700)  # Width: 1200px, Height: 700px
         
         # Apply dark theme
         self.apply_dark_theme()
         
-        # Set up responsive layout for maximize functionality
-        self.setup_responsive_layout()
+        # Set up proper layout management
+        self.setup_layout_management()
+        
+        # Initialize update checker
+        self.update_checker = UpdateChecker()
+        self.update_checker.update_available.connect(self.show_update_dialog)
+        self.update_checker.check_complete.connect(self.on_update_check_complete)
+        
+        # Check for updates after a short delay (don't block startup)
+        QTimer.singleShot(3000, self.check_for_updates)  # Check after 3 seconds
     
     def setup_ui_programmatically(self):
         """Create UI programmatically if .ui file is not available"""
         from PyQt5.QtWidgets import (QVBoxLayout, QHBoxLayout, QLabel, 
-                                   QLineEdit, QPushButton, QTextEdit, QWidget)
+                                   QLineEdit, QPushButton, QTextEdit, QWidget, QSizePolicy)
         
         # Set window properties
-        self.setWindowTitle("NUST Library Reservation Management System")
-        self.setGeometry(100, 100, 800, 600)
+        self.setWindowTitle(f"NUST Library Reservation Management System v{APP_VERSION}")
+        self.setGeometry(100, 100, 600, 500)
         
         # Create central widget and layout
         central_widget = QWidget()
         self.setCentralWidget(central_widget)
         layout = QVBoxLayout(central_widget)
+        layout.setSpacing(25)  # Add more spacing between sections
+        layout.setContentsMargins(20, 20, 20, 20)  # Add margins around the layout
         
         # Create input section
         input_layout = QHBoxLayout()
+        input_layout.setSpacing(30)  # Add more spacing between input fields
         
         # Student Number input
         student_layout = QVBoxLayout()
@@ -325,15 +435,37 @@ class MainWindow(QMainWindow):
         book_layout.addWidget(self.BookTitle_Label)
         book_layout.addWidget(self.BookTitle)
         
+        # Scale up fonts for input fields and labels to match bigger window
+        for widget in [self.StudentNumber_Label, self.StudentNumber, self.BookTitle_Label, self.BookTitle]:
+            font = widget.font()
+            font.setPointSize(font.pointSize() + 6)  # Make text 6 points larger
+            widget.setFont(font)
+        
+        # Set very large height for input fields
+        self.StudentNumber.setMinimumHeight(55)
+        self.BookTitle.setMinimumHeight(55)
+        
         input_layout.addLayout(student_layout)
         input_layout.addLayout(book_layout)
         
         # Create buttons
         button_layout = QHBoxLayout()
+        button_layout.setSpacing(20)  # Add more spacing between buttons
+        
         self.CreateQueue = QPushButton("Create Queue")
         self.AddReservation = QPushButton("Add Reservation")
         self.RemoveReservation = QPushButton("Remove Reservation")
         self.PrintQueue = QPushButton("Print Queue")
+        
+        # Set very large width and height for buttons to fill the space
+        for button in [self.CreateQueue, self.AddReservation, self.RemoveReservation, self.PrintQueue]:
+            button.setMinimumWidth(280)  # Very large width
+            button.setMinimumHeight(65)  # Very large height
+            button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            # Set very large font for button text
+            font = button.font()
+            font.setPointSize(font.pointSize() + 6)  # Make text 6 points larger
+            button.setFont(font)
         
         button_layout.addWidget(self.CreateQueue)
         button_layout.addWidget(self.AddReservation)
@@ -343,6 +475,14 @@ class MainWindow(QMainWindow):
         # Output area
         self.Output = QTextEdit()
         self.Output.setPlaceholderText("Queue output will appear here...")
+        
+        # Scale up font for output area
+        output_font = self.Output.font()
+        output_font.setPointSize(output_font.pointSize() + 6)  # Make text 6 points larger
+        self.Output.setFont(output_font)
+        
+        # Set very large minimum height for output area
+        self.Output.setMinimumHeight(300)
         
         # Add all sections to main layout
         layout.addLayout(input_layout)
@@ -561,7 +701,7 @@ class MainWindow(QMainWindow):
         self.theme_toggle.setGeometry(10, 10, 50, 40)
         
         # Set initial icon (dark mode icon)
-        self.theme_toggle.setIcon(QIcon("icons/darkmode.png"))
+        self.theme_toggle.setIcon(QIcon(self.get_resource_path("icons/darkmode.png")))
         self.theme_toggle.setIconSize(self.theme_toggle.size())
         
         # Theme toggle button will be styled by the current theme
@@ -612,10 +752,10 @@ class MainWindow(QMainWindow):
         self.is_dark_theme = not self.is_dark_theme
         
         if self.is_dark_theme:
-            self.theme_toggle.setIcon(QIcon("icons/darkmode.png"))
+            self.theme_toggle.setIcon(QIcon(self.get_resource_path("icons/darkmode.png")))
             self.apply_dark_theme()
         else:
-            self.theme_toggle.setIcon(QIcon("icons/lightmode.png"))
+            self.theme_toggle.setIcon(QIcon(self.get_resource_path("icons/lightmode.png")))
             self.apply_light_theme()
         
         # Update theme toggle button styling
@@ -825,11 +965,16 @@ class MainWindow(QMainWindow):
         else:
             self.Output.append("❌ Error saving data to file!")
     
-    def setup_responsive_layout(self):
-        """Set up responsive layout for maximize functionality"""
+    def setup_layout_management(self):
+        """Set up proper layout management for resizing"""
         from PyQt5.QtCore import QTimer
         
-        # Store original geometry for reference (only once)
+        # Set minimum size to prevent window from being too small
+        self.setMinimumSize(1000, 500)
+        
+        # Don't set maximum size - allow full maximization
+        
+        # Store original geometry for reference
         self.original_geometry = self.geometry()
         self.original_widget_geometries = {}
         
@@ -986,6 +1131,93 @@ class MainWindow(QMainWindow):
         queue_display = self.reservation_queue.display()
         self.Output.append(queue_display)
     
+    def check_for_updates(self):
+        """Start checking for updates in background"""
+        if not self.update_checker.isRunning():
+            self.update_checker.start()
+    
+    def show_update_dialog(self, version, download_url, release_notes):
+        """Show update available dialog"""
+        from PyQt5.QtWidgets import QDialog, QVBoxLayout, QHBoxLayout, QPushButton, QTextEdit, QLabel
+        from PyQt5.QtCore import QUrl
+        from PyQt5.QtGui import QDesktopServices
+        
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Update Available!")
+        dialog.setFixedSize(500, 400)
+        dialog.setWindowFlags(Qt.WindowStaysOnTopHint)
+        
+        layout = QVBoxLayout()
+        
+        # Title
+        title = QLabel(f"🎉 New Version {version} Available!")
+        title.setStyleSheet("font-size: 18px; font-weight: bold; color: #2E8B57; margin: 10px;")
+        title.setAlignment(Qt.AlignCenter)
+        layout.addWidget(title)
+        
+        # Current version info
+        current_info = QLabel(f"Current Version: {APP_VERSION}")
+        current_info.setStyleSheet("font-size: 12px; color: #666; margin: 5px;")
+        current_info.setAlignment(Qt.AlignCenter)
+        layout.addWidget(current_info)
+        
+        # Release notes
+        notes_label = QLabel("What's New:")
+        notes_label.setStyleSheet("font-weight: bold; margin: 10px 0 5px 0;")
+        layout.addWidget(notes_label)
+        
+        notes_text = QTextEdit()
+        notes_text.setPlainText(release_notes or "Bug fixes and improvements")
+        notes_text.setReadOnly(True)
+        notes_text.setMaximumHeight(150)
+        layout.addWidget(notes_text)
+        
+        # Buttons
+        button_layout = QHBoxLayout()
+        
+        update_btn = QPushButton("Download Update")
+        update_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #2E8B57;
+                color: white;
+                border: none;
+                padding: 10px 20px;
+                border-radius: 5px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #228B22;
+            }
+        """)
+        update_btn.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(download_url)))
+        
+        later_btn = QPushButton("Remind Me Later")
+        later_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #6C757D;
+                color: white;
+                border: none;
+                padding: 10px 20px;
+                border-radius: 5px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #5A6268;
+            }
+        """)
+        later_btn.clicked.connect(dialog.accept)
+        
+        button_layout.addWidget(update_btn)
+        button_layout.addWidget(later_btn)
+        layout.addLayout(button_layout)
+        
+        dialog.setLayout(layout)
+        dialog.exec_()
+    
+    def on_update_check_complete(self):
+        """Called when update check is complete"""
+        print("Update check completed")
+    
     def closeEvent(self, event):
         """Handle application close event"""
         # Save data before closing
@@ -1005,7 +1237,8 @@ def main():
     # Use Heroku monitoring server for license verification
     heroku_server_url = "https://license-monitoring-dashboard-3071fa4f122b.herokuapp.com"
     if verify_license_before_startup(app, MainWindow, heroku_server_url):
-        sys.exit(app.exec_())
+        # Start the event loop - this keeps the application running
+        app.exec_()
     else:
         sys.exit(1)
 

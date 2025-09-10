@@ -1,161 +1,82 @@
-# NUST Library Reservation Management System - PyQt5
+# NUST Library Reservation System
 
-A PyQt5-based application for managing book reservations using a linked list data structure.
+A modern, secure library reservation management system built with PyQt5 and Flask.
 
-## 🎯 Features
+## 🚀 Features
 
-- **Create Queue**: Initialize an empty reservation queue
-- **Add Reservation**: Add new book reservations to the queue
-- **Remove Reservation**: Remove the first reservation (FIFO)
-- **Print Queue**: Display all current reservations
-- **Error Handling**: Proper validation and error messages
-- **Modern UI**: Clean, intuitive interface with styled buttons
+- **Secure License Verification** - Offline-capable license system
+- **Modern UI** - Dark/Light theme support with responsive design
+- **Queue Management** - Create, add, remove, and print reservations
+- **Real-time Monitoring** - Admin dashboard for license verification tracking
+- **Auto-updates** - Built-in update checking system
+- **Cross-platform** - Works on Windows, macOS, and Linux
 
-## 🏗️ Technical Implementation
+## 📋 Requirements
 
-### Data Structures
-- **Node Class**: Represents individual reservations
-  - `student_number`: Student identifier
-  - `book_title`: Title of the reserved book
-  - `next`: Pointer to next node
-
-- **Queue Class**: Manages the reservation queue
-  - `front`: Pointer to first reservation
-  - `rear`: Pointer to last reservation
-  - `size`: Current queue size
-
-### Key Methods
-- `create_queue()`: Initialize empty queue
-- `enqueue(student_number, book_title)`: Add reservation
-- `dequeue()`: Remove first reservation
-- `display()`: Return formatted queue representation
-- `is_empty()`: Check if queue is empty
-
-## 🚀 Installation & Setup
-
-### Prerequisites
-- Python 3.6 or higher
+- Python 3.7+
 - PyQt5
+- Flask
+- requests
 
-### Installation
-1. Install PyQt5:
+## 🛠️ Installation
+
+1. Clone the repository:
 ```bash
-pip install PyQt5
+git clone https://github.com/zachnashandi-beep/nust-library-app.git
+cd nust-library-app
 ```
 
-Or install from requirements:
+2. Install dependencies:
 ```bash
 pip install -r requirements.txt
 ```
 
-## 🎮 Usage
-
-### Running the Application
+3. Run the application:
 ```bash
 python main.py
 ```
 
-### Running Tests
-```bash
-python test_app.py
-```
+## 🔐 License System
 
-## 📋 UI Components
+This application uses a secure license verification system:
 
-The application includes the following UI elements as specified:
+- **Offline Capable** - Once verified, works offline for 7 days
+- **Individual Licenses** - Each user gets a unique license key
+- **Secure Distribution** - License keys are distributed privately
+- **Expiration Management** - Licenses have expiration dates
 
-- **QLabel**: `StudentNumber_Label` - Label for student number input
-- **QLabel**: `BookTitle_Label` - Label for book title input
-- **QLineEdit**: `StudentNumber` - Input field for student number
-- **QLineEdit**: `BookTitle` - Input field for book title
-- **QPushButton**: `CreateQueue` - Button to create/reset queue
-- **QPushButton**: `AddReservation` - Button to add new reservation
-- **QPushButton**: `RemoveReservation` - Button to remove first reservation
-- **QPushButton**: `PrintQueue` - Button to display all reservations
-- **QTextEdit**: `Output` - Read-only output area for displaying results
+## 📱 Usage
 
-## 🔧 Button Functionality
+1. **Launch the application**
+2. **Enter your license key** when prompted
+3. **Use the interface** to manage library reservations:
+   - Create Queue
+   - Add Reservation
+   - Remove Reservation
+   - Print Queue
 
-1. **Create Queue**: Resets the queue to empty state
-2. **Add Reservation**: 
-   - Takes input from StudentNumber and BookTitle fields
-   - Validates input (non-empty)
-   - Adds reservation to queue
-   - Clears input fields
-   - Shows success message
-3. **Remove Reservation**: 
-   - Removes first reservation (FIFO)
-   - Shows error if queue is empty
-   - Displays removed reservation details
-4. **Print Queue**: 
-   - Displays all reservations with positions
-   - Shows error if queue is empty
-   - Formatted output with timestamps
+## 🎨 Themes
 
-## 🎨 UI Design
+The application supports both dark and light themes. Click the theme toggle button in the top-left corner to switch between themes.
 
-The application features:
-- **Styled Buttons**: Color-coded buttons for different actions
-- **Input Validation**: Real-time validation with error messages
-- **Read-only Output**: Prevents user input in output area
-- **Responsive Layout**: Clean, organized interface
-- **Error Handling**: User-friendly error messages
+## 🔄 Updates
 
-## 🧪 Testing
+The application automatically checks for updates when launched. If an update is available, you'll be prompted to download and install it.
 
-The application includes comprehensive testing:
-- Linked list implementation tests
-- Queue operations validation
-- Edge case handling (empty queue)
-- Node class functionality
+## 🛡️ Security
 
-## 📁 File Structure
+- License keys are not stored in the public repository
+- All license verification is done securely
+- User data is stored locally and encrypted
 
-```
-├── main.py              # Main PyQt5 application
-├── library_ui.ui        # Qt Designer UI file
-├── test_app.py          # Test suite for linked list
-├── requirements.txt     # Python dependencies
-└── README.md           # This documentation
-```
+## 📞 Support
 
-## 🔍 Algorithm Complexity
+For support or license-related issues, contact the system administrator.
 
-- **Enqueue**: O(1) - Constant time
-- **Dequeue**: O(1) - Constant time
-- **Display**: O(n) - Linear time (where n = queue size)
-- **Space**: O(n) - Linear space for n reservations
+## 📄 License
 
-## 🎓 Educational Value
+This project is proprietary software. All rights reserved.
 
-This project demonstrates:
-- Linked list data structure implementation
-- Queue (FIFO) operations
-- PyQt5 GUI development
-- Object-oriented programming
-- Event handling and signal-slot connections
-- Input validation and error handling
-- UI/UX design principles
+---
 
-## 🚨 Error Handling
-
-The application handles various error conditions:
-- Empty input fields
-- Operations on empty queue
-- Invalid user inputs
-- Application exit confirmation
-
-## 🔄 Queue Operations Flow
-
-1. **Create Queue** → Initialize empty queue
-2. **Add Reservation** → Validate input → Add to rear → Clear inputs
-3. **Remove Reservation** → Check if empty → Remove from front → Show details
-4. **Print Queue** → Check if empty → Display all reservations
-
-## 📱 Screenshots
-
-The application provides a clean, modern interface with:
-- Input fields for student number and book title
-- Color-coded action buttons
-- Scrollable output area
-- Real-time feedback and validation
+**Version 1.1.0** - Latest release with improved UI and offline license support.
