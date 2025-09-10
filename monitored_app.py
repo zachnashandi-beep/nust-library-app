@@ -15,15 +15,21 @@ logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 
-# License database
+# License database - Friends and Test Users
 licenses = [
-    {"name": "Alice Johnson", "license_key": "ALIC-AB12-CD34-EF56", "valid": True, "expires": "2025-12-31"},
-    {"name": "Bob Smith", "license_key": "BOBS-XY78-ZT90-UV12", "valid": True, "expires": "2025-12-31"},
-    {"name": "Charlie Brown", "license_key": "CHAR-XX11-YY22-ZZ33", "valid": True, "expires": "2025-12-31"},
-    {"name": "Diana Prince", "license_key": "DIAN-AA99-BB88-CC77", "valid": True, "expires": "2025-12-31"},
-    {"name": "Eve Wilson", "license_key": "EVEW-DD66-EE55-FF44", "valid": True, "expires": "2025-12-31"},
-    {"name": "Frank Miller", "license_key": "FRAN-GG33-HH22-II11", "valid": False, "expires": "2024-01-01"},
-    {"name": "Grace Lee", "license_key": "GRAC-JJ00-KK99-LL88", "valid": True, "expires": "2024-01-01"},
+    # Your Friends
+    {"name": "Alan", "license_key": "ALAN-2025-SEP-001", "valid": True, "expires": "2025-09-30"},
+    {"name": "Thomas", "license_key": "THOM-2025-SEP-002", "valid": True, "expires": "2025-09-30"},
+    {"name": "Heita", "license_key": "HEIT-2025-SEP-003", "valid": True, "expires": "2025-09-30"},
+    {"name": "Jerome", "license_key": "JERO-2025-SEP-004", "valid": True, "expires": "2025-09-30"},
+    {"name": "Tjatjitua Tjiyahura", "license_key": "TJAT-2025-SEP-005", "valid": True, "expires": "2025-09-30"},
+    
+    # Test Users
+    {"name": "Test User 1", "license_key": "TEST-2025-SEP-001", "valid": True, "expires": "2025-09-30"},
+    {"name": "Test User 2", "license_key": "TEST-2025-SEP-002", "valid": True, "expires": "2025-09-30"},
+    
+    # Old test licenses (expired for testing)
+    {"name": "Expired Test", "license_key": "EXPI-2024-TEST-001", "valid": False, "expires": "2024-01-01"},
 ]
 
 # Import configuration
