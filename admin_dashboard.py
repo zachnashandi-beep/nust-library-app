@@ -14,13 +14,16 @@ app = Flask(__name__)
 # Database setup
 def init_database():
     """Initialize the SQLite database for storing login attempts"""
+    print("Starting database initialization...")
     conn = sqlite3.connect('license_monitoring.db')
     cursor = conn.cursor()
     
     # Drop and recreate the table to ensure all columns exist
+    print("Dropping existing table...")
     cursor.execute('DROP TABLE IF EXISTS login_attempts')
     
     # Create login_attempts table with all columns
+    print("Creating new table with all columns...")
     cursor.execute('''
         CREATE TABLE login_attempts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,6 +48,7 @@ def init_database():
     
     conn.commit()
     conn.close()
+    print("Database initialization complete")
 
 def log_remote_login(ip_address, license_key, user_name, result, reason=None, user_agent=None, country=None, city=None):
     """Log a remote login attempt to the database"""
