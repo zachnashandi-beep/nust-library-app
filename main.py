@@ -267,8 +267,15 @@ class LoadingAnimation:
             
             # Set up the GIF animation
             movie = QMovie(self.loading_gif)
-            self.loading_label.setMovie(movie)
-            movie.start()
+            if movie.isValid():
+                self.loading_label.setMovie(movie)
+                movie.start()
+                print(f"Loading GIF started: {self.loading_gif}")
+            else:
+                print(f"Failed to load GIF: {self.loading_gif}")
+                # Fallback: show text instead
+                self.loading_label.setText("Loading...")
+                self.loading_label.setStyleSheet("color: white; font-weight: bold;")
         
         # Position the loading label over the button with proper sizing
         button_rect = button.geometry()
