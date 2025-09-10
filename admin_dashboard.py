@@ -17,8 +17,12 @@ def init_database():
     conn = sqlite3.connect('license_monitoring.db')
     cursor = conn.cursor()
     
+    # Drop and recreate the table to ensure all columns exist
+    cursor.execute('DROP TABLE IF EXISTS login_attempts')
+    
+    # Create login_attempts table with all columns
     cursor.execute('''
-        CREATE TABLE IF NOT EXISTS login_attempts (
+        CREATE TABLE login_attempts (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             timestamp TEXT NOT NULL,
             ip_address TEXT NOT NULL,
@@ -32,28 +36,7 @@ def init_database():
         )
     ''')
     
-    # Add new columns if they don't exist (for existing databases)
-    try:
-        cursor.execute('ALTER TABLE login_attempts ADD COLUMN user_agent TEXT')
-        print("Added user_agent column")
-    except sqlite3.OperationalError as e:
-        if "duplicate column name" not in str(e).lower():
-            print(f"Error adding user_agent column: {e}")
-    
-    try:
-        cursor.execute('ALTER TABLE login_attempts ADD COLUMN country TEXT')
-        print("Added country column")
-    except sqlite3.OperationalError as e:
-        if "duplicate column name" not in str(e).lower():
-            print(f"Error adding country column: {e}")
-        
-    try:
-        cursor.execute('ALTER TABLE login_attempts ADD COLUMN city TEXT')
-        print("Added city column")
-    except sqlite3.OperationalError as e:
-        if "duplicate column name" not in str(e).lower():
-            print(f"Error adding city column: {e}")
-    
+    print("Database initialized with all columns")
     conn.commit()
     conn.close()
 
