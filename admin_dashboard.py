@@ -339,6 +339,23 @@ def verify_license():
                 break
         
         if not license_info:
+            # Log failed login attempt
+            try:
+                client_ip = request.remote_addr or request.environ.get('HTTP_X_FORWARDED_FOR', 'Unknown')
+                user_agent = request.headers.get('User-Agent', 'Unknown')
+                log_remote_login(
+                    ip_address=client_ip,
+                    license_key=license_key,
+                    user_name='Unknown',
+                    result='invalid',
+                    reason='License key not found',
+                    user_agent=user_agent,
+                    country=None,
+                    city=None
+                )
+            except Exception as e:
+                print(f"Error logging failed login: {e}")
+            
             return jsonify({
                 'valid': False,
                 'reason': 'invalid',
@@ -346,6 +363,23 @@ def verify_license():
             })
         
         if not license_info['valid']:
+            # Log revoked license attempt
+            try:
+                client_ip = request.remote_addr or request.environ.get('HTTP_X_FORWARDED_FOR', 'Unknown')
+                user_agent = request.headers.get('User-Agent', 'Unknown')
+                log_remote_login(
+                    ip_address=client_ip,
+                    license_key=license_key,
+                    user_name=license_info['name'],
+                    result='revoked',
+                    reason='License has been revoked',
+                    user_agent=user_agent,
+                    country=None,
+                    city=None
+                )
+            except Exception as e:
+                print(f"Error logging revoked license: {e}")
+            
             return jsonify({
                 'valid': False,
                 'reason': 'revoked',
@@ -357,6 +391,23 @@ def verify_license():
         try:
             expires_date = datetime.strptime(license_info['expires'], '%Y-%m-%d').date()
             if expires_date < datetime.now().date():
+                # Log expired license attempt
+                try:
+                    client_ip = request.remote_addr or request.environ.get('HTTP_X_FORWARDED_FOR', 'Unknown')
+                    user_agent = request.headers.get('User-Agent', 'Unknown')
+                    log_remote_login(
+                        ip_address=client_ip,
+                        license_key=license_key,
+                        user_name=license_info['name'],
+                        result='expired',
+                        reason='License has expired',
+                        user_agent=user_agent,
+                        country=None,
+                        city=None
+                    )
+                except Exception as e:
+                    print(f"Error logging expired license: {e}")
+                
                 return jsonify({
                     'valid': False,
                     'reason': 'expired',
@@ -369,7 +420,28 @@ def verify_license():
                 'error': 'Invalid expiry date format'
             })
         
-        # License is valid
+        # License is valid - log the successful login attempt
+        try:
+            # Get client IP address
+            client_ip = request.remote_addr or request.environ.get('HTTP_X_FORWARDED_FOR', 'Unknown')
+            
+            # Get user agent
+            user_agent = request.headers.get('User-Agent', 'Unknown')
+            
+            # Log the successful login
+            log_remote_login(
+                ip_address=client_ip,
+                license_key=license_key,
+                user_name=license_info['name'],
+                result='valid',
+                reason=None,
+                user_agent=user_agent,
+                country=None,  # Could add IP geolocation here
+                city=None
+            )
+        except Exception as e:
+            print(f"Error logging successful login: {e}")
+        
         return jsonify({
             'valid': True,
             'user': license_info['name'],
