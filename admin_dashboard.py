@@ -11,6 +11,15 @@ import os
 
 app = Flask(__name__)
 
+# IP detection function for Heroku
+def get_client_ip():
+    """Get the real client IP address, handling Heroku's proxy headers"""
+    if request.headers.get("X-Forwarded-For"):
+        # X-Forwarded-For may contain multiple IPs (client, proxies)
+        # The first one is the real client IP
+        return request.headers.get("X-Forwarded-For").split(",")[0].strip()
+    return request.remote_addr
+
 # Database setup
 def init_database():
     """Initialize the SQLite database for storing login attempts"""
@@ -310,8 +319,11 @@ def api_log_remote_login():
     # Get user agent from request headers
     user_agent = request.headers.get('User-Agent', 'Unknown')
     
+    # Use real client IP instead of the one from data
+    client_ip = get_client_ip()
+    
     log_remote_login(
-        ip_address=data.get('ip_address'),
+        ip_address=client_ip,
         license_key=data.get('license_key'),
         user_name=data.get('user_name'),
         result=data.get('result'),
@@ -348,7 +360,7 @@ def verify_license():
         if not license_info:
             # Log failed login attempt
             try:
-                client_ip = request.remote_addr or request.environ.get('HTTP_X_FORWARDED_FOR', 'Unknown')
+                client_ip = get_client_ip()
                 user_agent = request.headers.get('User-Agent', 'Unknown')
                 log_remote_login(
                     ip_address=client_ip,
@@ -372,7 +384,7 @@ def verify_license():
         if not license_info['valid']:
             # Log revoked license attempt
             try:
-                client_ip = request.remote_addr or request.environ.get('HTTP_X_FORWARDED_FOR', 'Unknown')
+                client_ip = get_client_ip()
                 user_agent = request.headers.get('User-Agent', 'Unknown')
                 log_remote_login(
                     ip_address=client_ip,
@@ -400,7 +412,7 @@ def verify_license():
             if expires_date < datetime.now().date():
                 # Log expired license attempt
                 try:
-                    client_ip = request.remote_addr or request.environ.get('HTTP_X_FORWARDED_FOR', 'Unknown')
+                    client_ip = get_client_ip()
                     user_agent = request.headers.get('User-Agent', 'Unknown')
                     log_remote_login(
                         ip_address=client_ip,
@@ -430,7 +442,7 @@ def verify_license():
         # License is valid - log the successful login attempt
         try:
             # Get client IP address
-            client_ip = request.remote_addr or request.environ.get('HTTP_X_FORWARDED_FOR', 'Unknown')
+            client_ip = get_client_ip()
             
             # Get user agent
             user_agent = request.headers.get('User-Agent', 'Unknown')
