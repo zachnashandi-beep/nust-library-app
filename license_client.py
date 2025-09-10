@@ -6,8 +6,9 @@ Communicates with Flask backend API for license verification
 import requests
 import json
 from datetime import datetime
-from PyQt5.QtWidgets import QApplication, QMessageBox, QDialog, QVBoxLayout, QLabel, QLineEdit, QPushButton, QHBoxLayout
-from PyQt5.QtCore import Qt
+from PyQt5.QtWidgets import QApplication, QMessageBox, QDialog, QVBoxLayout, QLabel, QLineEdit, QPushButton, QHBoxLayout, QFrame
+from PyQt5.QtCore import Qt, QTimer
+from PyQt5.QtGui import QFont, QPalette, QColor
 
 class LicenseClient:
     """
@@ -242,6 +243,126 @@ def show_license_dialog():
         return result['license_key']
     return None
 
+def show_welcome_screen(user_name, expiry_date):
+    """
+    Show a beautiful personalized welcome screen
+    """
+    class WelcomeDialog(QDialog):
+        def __init__(self, user_name, expiry_date):
+            super().__init__()
+            self.user_name = user_name
+            self.expiry_date = expiry_date
+            self.init_ui()
+            
+        def init_ui(self):
+            self.setWindowTitle("Welcome!")
+            self.setFixedSize(500, 400)
+            self.setWindowFlags(Qt.WindowStaysOnTopHint | Qt.FramelessWindowHint)
+            
+            # Set background color
+            self.setStyleSheet("""
+                QDialog {
+                    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                        stop:0 #4A90E2, stop:1 #357ABD);
+                    border-radius: 15px;
+                }
+                QLabel {
+                    color: white;
+                    background: transparent;
+                }
+            """)
+            
+            layout = QVBoxLayout()
+            layout.setSpacing(20)
+            layout.setContentsMargins(40, 40, 40, 40)
+            
+            # Welcome message
+            welcome_label = QLabel("🎉 Welcome!")
+            welcome_label.setAlignment(Qt.AlignCenter)
+            welcome_font = QFont()
+            welcome_font.setPointSize(24)
+            welcome_font.setBold(True)
+            welcome_label.setFont(welcome_font)
+            welcome_label.setStyleSheet("color: white; font-weight: bold;")
+            
+            # User name
+            name_label = QLabel(f"Hello, {self.user_name}!")
+            name_label.setAlignment(Qt.AlignCenter)
+            name_font = QFont()
+            name_font.setPointSize(18)
+            name_font.setBold(True)
+            name_label.setFont(name_font)
+            name_label.setStyleSheet("color: #FFD700; font-weight: bold;")
+            
+            # License info
+            info_label = QLabel(f"Your license is valid until {self.expiry_date}")
+            info_label.setAlignment(Qt.AlignCenter)
+            info_font = QFont()
+            info_font.setPointSize(12)
+            info_label.setFont(info_font)
+            info_label.setStyleSheet("color: #E8F4FD;")
+            
+            # App info
+            app_label = QLabel("NUST Library Reservation System")
+            app_label.setAlignment(Qt.AlignCenter)
+            app_font = QFont()
+            app_font.setPointSize(14)
+            app_font.setItalic(True)
+            app_label.setFont(app_font)
+            app_label.setStyleSheet("color: #B8D4F0;")
+            
+            # Continue button
+            continue_btn = QPushButton("Continue to Application")
+            continue_btn.setFixedHeight(50)
+            continue_btn.setStyleSheet("""
+                QPushButton {
+                    background-color: #FFD700;
+                    color: #2C3E50;
+                    border: none;
+                    border-radius: 25px;
+                    font-size: 14px;
+                    font-weight: bold;
+                    padding: 10px;
+                }
+                QPushButton:hover {
+                    background-color: #FFC107;
+                }
+                QPushButton:pressed {
+                    background-color: #FF8F00;
+                }
+            """)
+            continue_btn.clicked.connect(self.accept)
+            
+            # Add widgets to layout
+            layout.addWidget(welcome_label)
+            layout.addWidget(name_label)
+            layout.addWidget(info_label)
+            layout.addSpacing(20)
+            layout.addWidget(app_label)
+            layout.addSpacing(20)
+            layout.addWidget(continue_btn)
+            
+            self.setLayout(layout)
+            
+            # Center the dialog
+            self.center_on_screen()
+            
+            # Auto-close after 5 seconds
+            self.timer = QTimer()
+            self.timer.timeout.connect(self.accept)
+            self.timer.start(5000)  # 5 seconds
+            
+        def center_on_screen(self):
+            """Center the dialog on the screen"""
+            screen = QApplication.primaryScreen().geometry()
+            x = (screen.width() - self.width()) // 2
+            y = (screen.height() - self.height()) // 2
+            self.move(x, y)
+    
+    # Show the welcome dialog
+    dialog = WelcomeDialog(user_name, expiry_date)
+    dialog.exec_()
+
 def verify_license_before_startup(app, main_window_class, server_url="http://localhost:5000", *args, **kwargs):
     """
     Verify license before starting the main application using Flask API
@@ -302,10 +423,8 @@ def verify_license_before_startup(app, main_window_class, server_url="http://loc
                                   f"License verification failed: {reason}")
             continue
         
-        # License is valid - show success and launch app
-        QMessageBox.information(None, "License Verified", 
-                              f"License verified for {result['user']}\n"
-                              f"Expires: {result['expires']}")
+        # License is valid - show personalized welcome screen
+        show_welcome_screen(result['user'], result['expires'])
         
         # Launch main window
         main_window = main_window_class(*args, **kwargs)

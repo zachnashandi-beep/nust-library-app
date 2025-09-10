@@ -4,18 +4,18 @@
 
 | Friend Name | License Key | Expires |
 |-------------|-------------|---------|
-| **Alan** | `ALAN-2025-SEP-001` | September 30, 2025 |
-| **Thomas** | `THOM-2025-SEP-002` | September 30, 2025 |
-| **Heita** | `HEIT-2025-SEP-003` | September 30, 2025 |
-| **Jerome** | `JERO-2025-SEP-004` | September 30, 2025 |
-| **Tjatjitua Tjiyahura** | `TJAT-2025-SEP-005` | September 30, 2025 |
+| **Alan** | `ALAN-AB12-CD34-EF56` | September 30, 2025 |
+| **Thomas** | `THOM-XY78-ZT90-UV12` | September 30, 2025 |
+| **Heita** | `HEIT-XX11-YY22-ZZ33` | September 30, 2025 |
+| **Jerome** | `JERO-AA99-BB88-CC77` | September 30, 2025 |
+| **Tjatjitua Tjiyahura** | `TJAT-DD66-EE55-FF44` | September 30, 2025 |
 
 ## Test Users (for your testing)
 
 | Test User | License Key | Expires |
 |-----------|-------------|---------|
-| **Test User 1** | `TEST-2025-SEP-001` | September 30, 2025 |
-| **Test User 2** | `TEST-2025-SEP-002` | September 30, 2025 |
+| **Test User 1** | `TEST-GG33-HH22-II11` | September 30, 2025 |
+| **Test User 2** | `TEST-JJ00-KK99-LL88` | September 30, 2025 |
 
 ## Instructions for Your Friends
 

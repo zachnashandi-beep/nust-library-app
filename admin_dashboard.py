@@ -316,6 +316,95 @@ def api_log_remote_login():
     
     return jsonify({'status': 'success'})
 
+# License verification endpoints (copied from monitored_app.py)
+@app.route('/verify', methods=['POST'])
+def verify_license():
+    """Verify a license key"""
+    try:
+        data = request.get_json()
+        if not data or 'license_key' not in data:
+            return jsonify({
+                'valid': False,
+                'reason': 'invalid',
+                'error': 'No license key provided'
+            }), 400
+        
+        license_key = data['license_key']
+        
+        # Find the license in our database
+        license_info = None
+        for license in licenses:
+            if license['license_key'] == license_key:
+                license_info = license
+                break
+        
+        if not license_info:
+            return jsonify({
+                'valid': False,
+                'reason': 'invalid',
+                'error': 'License key not found'
+            })
+        
+        if not license_info['valid']:
+            return jsonify({
+                'valid': False,
+                'reason': 'revoked',
+                'error': 'License has been revoked'
+            })
+        
+        # Check if license has expired
+        from datetime import datetime
+        try:
+            expires_date = datetime.strptime(license_info['expires'], '%Y-%m-%d').date()
+            if expires_date < datetime.now().date():
+                return jsonify({
+                    'valid': False,
+                    'reason': 'expired',
+                    'error': 'License has expired'
+                })
+        except ValueError:
+            return jsonify({
+                'valid': False,
+                'reason': 'invalid',
+                'error': 'Invalid expiry date format'
+            })
+        
+        # License is valid
+        return jsonify({
+            'valid': True,
+            'user': license_info['name'],
+            'expires': license_info['expires']
+        })
+        
+    except Exception as e:
+        return jsonify({
+            'valid': False,
+            'reason': 'error',
+            'error': str(e)
+        }), 500
+
+@app.route('/health', methods=['GET'])
+def health_check():
+    """Health check endpoint"""
+    return jsonify({'status': 'healthy', 'service': 'license-monitoring-dashboard'})
+
+# License database (copied from monitored_app.py)
+licenses = [
+    # Your Friends
+    {"name": "Alan", "license_key": "ALAN-AB12-CD34-EF56", "valid": True, "expires": "2025-09-30"},
+    {"name": "Thomas", "license_key": "THOM-XY78-ZT90-UV12", "valid": True, "expires": "2025-09-30"},
+    {"name": "Heita", "license_key": "HEIT-XX11-YY22-ZZ33", "valid": True, "expires": "2025-09-30"},
+    {"name": "Jerome", "license_key": "JERO-AA99-BB88-CC77", "valid": True, "expires": "2025-09-30"},
+    {"name": "Tjatjitua Tjiyahura", "license_key": "TJAT-DD66-EE55-FF44", "valid": True, "expires": "2025-09-30"},
+    
+    # Test Users
+    {"name": "Test User 1", "license_key": "TEST-GG33-HH22-II11", "valid": True, "expires": "2025-09-30"},
+    {"name": "Test User 2", "license_key": "TEST-JJ00-KK99-LL88", "valid": True, "expires": "2025-09-30"},
+    
+    # Old test licenses (expired for testing)
+    {"name": "Expired Test", "license_key": "EXPI-1234-TEST-567", "valid": False, "expires": "2024-01-01"},
+]
+
 if __name__ == '__main__':
     init_database()
     print("Starting License Monitoring Dashboard...")

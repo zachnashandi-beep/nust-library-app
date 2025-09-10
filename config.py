@@ -5,7 +5,7 @@ This allows your group mates to access your app using a permanent domain name
 
 # Heroku Configuration
 HEROKU_MONITORING_SERVER = "https://license-monitoring-dashboard-3071fa4f122b.herokuapp.com"
-HEROKU_LICENSE_SERVER = "https://license-monitoring-dashboard-3071fa4f122b.herokuapp.com"
+HEROKU_LICENSE_SERVER = "http://localhost:5000"  # Local license server
 
 # Dynamic DNS Configuration (fallback)
 DYNAMIC_DNS_DOMAIN = "license.ddns.net"  # Your actual No-IP domain

@@ -1002,7 +1002,9 @@ def main():
     app.setApplicationVersion("1.0")
     
     # Verify license before starting the main application
-    if verify_license_before_startup(app, MainWindow):
+    # Use Heroku monitoring server for license verification
+    heroku_server_url = "https://license-monitoring-dashboard-3071fa4f122b.herokuapp.com"
+    if verify_license_before_startup(app, MainWindow, heroku_server_url):
         sys.exit(app.exec_())
     else:
         sys.exit(1)

@@ -18,18 +18,18 @@ app = Flask(__name__)
 # License database - Friends and Test Users
 licenses = [
     # Your Friends
-    {"name": "Alan", "license_key": "ALAN-2025-SEP-001", "valid": True, "expires": "2025-09-30"},
-    {"name": "Thomas", "license_key": "THOM-2025-SEP-002", "valid": True, "expires": "2025-09-30"},
-    {"name": "Heita", "license_key": "HEIT-2025-SEP-003", "valid": True, "expires": "2025-09-30"},
-    {"name": "Jerome", "license_key": "JERO-2025-SEP-004", "valid": True, "expires": "2025-09-30"},
-    {"name": "Tjatjitua Tjiyahura", "license_key": "TJAT-2025-SEP-005", "valid": True, "expires": "2025-09-30"},
+    {"name": "Alan", "license_key": "ALAN-AB12-CD34-EF56", "valid": True, "expires": "2025-09-30"},
+    {"name": "Thomas", "license_key": "THOM-XY78-ZT90-UV12", "valid": True, "expires": "2025-09-30"},
+    {"name": "Heita", "license_key": "HEIT-XX11-YY22-ZZ33", "valid": True, "expires": "2025-09-30"},
+    {"name": "Jerome", "license_key": "JERO-AA99-BB88-CC77", "valid": True, "expires": "2025-09-30"},
+    {"name": "Tjatjitua Tjiyahura", "license_key": "TJAT-DD66-EE55-FF44", "valid": True, "expires": "2025-09-30"},
     
     # Test Users
-    {"name": "Test User 1", "license_key": "TEST-2025-SEP-001", "valid": True, "expires": "2025-09-30"},
-    {"name": "Test User 2", "license_key": "TEST-2025-SEP-002", "valid": True, "expires": "2025-09-30"},
+    {"name": "Test User 1", "license_key": "TEST-GG33-HH22-II11", "valid": True, "expires": "2025-09-30"},
+    {"name": "Test User 2", "license_key": "TEST-JJ00-KK99-LL88", "valid": True, "expires": "2025-09-30"},
     
     # Old test licenses (expired for testing)
-    {"name": "Expired Test", "license_key": "EXPI-2024-TEST-001", "valid": False, "expires": "2024-01-01"},
+    {"name": "Expired Test", "license_key": "EXPI-1234-TEST-567", "valid": False, "expires": "2024-01-01"},
 ]
 
 # Import configuration
